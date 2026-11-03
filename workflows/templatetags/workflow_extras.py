@@ -10,3 +10,15 @@ def get_item(dictionary, key):
         return ""
 
     return dictionary.get(key, "")
+
+@register.filter
+def split_values(value):
+
+    if not value:
+        return []
+
+    return [
+        item.strip()
+        for item in value.split(",")
+        if item.strip()
+    ]

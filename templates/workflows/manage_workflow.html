@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Workflow</title>
+</head>
+
+<body>
+
+    <h1>Manage Workflow</h1>
+
+    <p>
+        <a href="{% url 'workflows:manage_applications' %}">
+            ← Back to Applications
+        </a>
+    </p>
+
+    <hr>
+
+    <h2>{{ application.name }}</h2>
+
+    {% if workflow %}
+
+        <h3>Workflow Details</h3>
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            <p>
+                <label for="name">
+                    Workflow Name:
+                </label>
+                <br>
+
+                <input
+                    type="text"
+                    name="name"
+                    id="name"
+                    value="{{ workflow.name }}"
+                    maxlength="200"
+                    required
+                >
+            </p>
+
+            <p>
+                <label for="description">
+                    Description:
+                </label>
+                <br>
+
+                <textarea
+                    name="description"
+                    id="description"
+                    rows="5"
+                    cols="60"
+                >{{ workflow.description }}</textarea>
+            </p>
+
+            <button type="submit">
+                Save Workflow
+            </button>
+
+        </form>
+
+        <hr>
+
+        <h2>Workflow Steps</h2>
+
+        {% if steps %}
+
+            {% for step in steps %}
+
+                <article>
+
+                    <h3>
+                        Step {{ step.order }}:
+                        {{ step.name }}
+                    </h3>
+
+                    {% if step.description %}
+                        <p>
+                            {{ step.description }}
+                        </p>
+                    {% endif %}
+
+                    <p>
+                        <strong>Assigned Role:</strong>
+                        {{ step.get_assigned_role_display }}
+                    </p>
+
+                    <h4>Transitions</h4>
+
+                    {% if step.transitions.all %}
+
+                        <ul>
+
+                            {% for transition in step.transitions.all %}
+
+                                <li>
+                                    <strong>
+                                        {{ transition.name }}
+                                    </strong>
+
+                                    —
+                                    {{ transition.get_action_display }}
+
+                                    {% if transition.target_step %}
+                                        →
+                                        {{ transition.target_step.name }}
+                                    {% else %}
+                                        →
+                                        End / Applicant
+                                    {% endif %}
+                                </li>
+
+                            {% endfor %}
+
+                        </ul>
+
+                    {% else %}
+
+                        <p>
+                            No transitions configured.
+                        </p>
+
+                    {% endif %}
+
+                </article>
+
+                <hr>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>
+                No workflow steps have been configured yet.
+            </p>
+
+        {% endif %}
+
+    {% else %}
+
+        <h2>Create Workflow</h2>
+
+        <p>
+            This application does not have a workflow yet.
+        </p>
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            <p>
+                <label for="name">
+                    Workflow Name:
+                </label>
+                <br>
+
+                <input
+                    type="text"
+                    name="name"
+                    id="name"
+                    maxlength="200"
+                    placeholder="Example: RPL Academic Approval Workflow"
+                    required
+                >
+            </p>
+
+            <p>
+                <label for="description">
+                    Description:
+                </label>
+                <br>
+
+                <textarea
+                    name="description"
+                    id="description"
+                    rows="5"
+                    cols="60"
+                    placeholder="Describe how this application is reviewed."
+                ></textarea>
+            </p>
+
+            <button type="submit">
+                Create Workflow
+            </button>
+
+        </form>
+
+    {% endif %}
+
+</body>
+</html>

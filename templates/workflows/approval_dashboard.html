@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Approval Dashboard | Workflow Platform{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+        <div class="flex flex-col gap-6 p-7 sm:p-10 lg:flex-row lg:items-end lg:justify-between lg:p-12">
+            <div>
+                <div class="inline-flex items-center gap-2 rounded-full border border-platform-border bg-platform-bg px-3 py-1.5">
+                    <span class="h-1.5 w-1.5 rounded-full bg-platform-primary"></span>
+                    <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Approval Workspace</span>
+                </div>
+
+                <h1 class="mt-5 text-3xl font-semibold tracking-tight text-platform-text sm:text-4xl">
+                    Approval Dashboard
+                </h1>
+
+                <p class="mt-3 max-w-2xl text-sm leading-6 text-platform-muted">
+                    Review applications currently assigned to you and move pending requests through their approval workflow.
+                </p>
+            </div>
+
+            <a href="{% url 'accounts:dashboard' %}" class="inline-flex items-center justify-center rounded-xl border border-platform-border bg-platform-bg px-5 py-3 text-sm font-semibold text-platform-muted transition hover:bg-platform-primarySoft hover:text-platform-primary">
+                ← Dashboard
+            </a>
+        </div>
+    </section>
+
+    <section class="grid gap-4 md:grid-cols-3">
+        <div class="rounded-2xl border border-platform-border bg-white p-6 shadow-soft">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Pending Requests</p>
+            <p class="mt-5 text-3xl font-semibold tracking-tight text-platform-text">{{ pending_requests|length }}</p>
+            <p class="mt-2 text-[11px] text-platform-muted">Awaiting your review</p>
+        </div>
+
+        <div class="rounded-2xl border border-platform-border bg-white p-6 shadow-soft">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Reviewer</p>
+            <p class="mt-5 truncate text-lg font-semibold text-platform-text">{{ request.user.username }}</p>
+            <p class="mt-2 text-[11px] text-platform-muted">{{ request.user.get_role_display }}</p>
+        </div>
+
+        <div class="rounded-2xl border border-platform-border bg-white p-6 shadow-soft">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Workspace Status</p>
+            <div class="mt-5 flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-platform-success"></span>
+                <p class="text-lg font-semibold text-platform-text">Active</p>
+            </div>
+            <p class="mt-2 text-[11px] text-platform-muted">Review access enabled</p>
+        </div>
+    </section>
+
+    <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+        <div class="border-b border-platform-border px-7 py-6 sm:px-8">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">Review Queue</p>
+            <h2 class="mt-2 text-xl font-semibold text-platform-text">Pending Requests</h2>
+            <p class="mt-1 text-xs text-platform-muted">Applications currently waiting for your review.</p>
+        </div>
+
+        {% if pending_requests %}
+            <div class="divide-y divide-platform-border">
+                {% for workflow_request in pending_requests %}
+                    <article class="group p-6 transition hover:bg-platform-bg sm:px-8">
+                        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <h3 class="text-sm font-semibold text-platform-text">
+                                        Request #{{ workflow_request.id }}
+                                    </h3>
+
+                                    <span class="rounded-full bg-platform-primarySoft px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-platform-primary">
+                                        {{ workflow_request.get_status_display }}
+                                    </span>
+                                </div>
+
+                                <p class="mt-3 text-sm font-medium text-platform-text">
+                                    {{ workflow_request.workflow.application.name }}
+                                </p>
+
+                                <div class="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                                    <div>
+                                        <p class="text-[9px] font-semibold uppercase tracking-[0.16em] text-platform-muted">Workflow</p>
+                                        <p class="mt-1 font-medium text-platform-text">{{ workflow_request.workflow.name }}</p>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-[9px] font-semibold uppercase tracking-[0.16em] text-platform-muted">Submitted By</p>
+                                        <p class="mt-1 font-medium text-platform-text">{{ workflow_request.submitted_by.username }}</p>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-[9px] font-semibold uppercase tracking-[0.16em] text-platform-muted">Current Stage</p>
+                                        <p class="mt-1 font-medium text-platform-text">{{ workflow_request.current_step.name }}</p>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-[9px] font-semibold uppercase tracking-[0.16em] text-platform-muted">Submitted</p>
+                                        <p class="mt-1 font-medium text-platform-text">{{ workflow_request.created_at }}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <a href="{% url 'workflows:request_detail' workflow_request.id %}" class="inline-flex shrink-0 items-center justify-center rounded-xl bg-platform-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-platform-primaryDark">
+                                Review Request <span class="ml-1">→</span>
+                            </a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="p-8 sm:p-12">
+                <div class="rounded-2xl border border-dashed border-platform-border bg-platform-bg px-6 py-10 text-center">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-lg font-semibold text-platform-muted shadow-sm">
+                        ✓
+                    </div>
+
+                    <p class="mt-5 text-sm font-semibold text-platform-text">Queue is clear</p>
+
+                    <p class="mt-2 text-xs leading-5 text-platform-muted">
+                        No requests are currently waiting for your review.
+                    </p>
+                </div>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

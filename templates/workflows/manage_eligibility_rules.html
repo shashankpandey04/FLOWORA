@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Eligibility Rules | {{ application.name }}{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+        <div class="grid lg:grid-cols-[1fr_300px]">
+            <div class="p-7 sm:p-10 lg:p-12">
+                <a href="{% url 'workflows:manage_applications' %}" class="inline-flex items-center gap-2 text-xs font-medium text-platform-muted transition hover:text-platform-primary">← Back to Applications</a>
+                <div class="mt-8">
+                    <div class="inline-flex items-center gap-2 rounded-full border border-platform-border bg-platform-bg px-3 py-1.5">
+                        <span class="h-1.5 w-1.5 rounded-full bg-platform-primary"></span>
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Application Configuration</span>
+                    </div>
+                    <h1 class="mt-5 text-3xl font-semibold tracking-tight text-platform-text sm:text-4xl">Eligibility Rules</h1>
+                    <p class="mt-3 max-w-2xl text-sm leading-6 text-platform-muted">Define the conditions students must satisfy before they can submit this application.</p>
+                </div>
+            </div>
+            <div class="border-t border-platform-border bg-platform-bg p-7 lg:border-l lg:border-t-0 lg:p-8">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Application</p>
+                <p class="mt-3 text-lg font-semibold tracking-tight text-platform-text">{{ application.name }}</p>
+                {% if application.department %}
+                <div class="mt-6 border-t border-platform-border pt-5">
+                    <p class="text-[10px] font-medium uppercase tracking-wider text-platform-muted">Department</p>
+                    <p class="mt-2 text-sm font-semibold text-platform-text">{{ application.department.name }}</p>
+                    <p class="mt-1 text-[10px] font-medium uppercase tracking-wider text-platform-muted">{{ application.department.code }}</p>
+                </div>
+                {% if application.department.school %}
+                <div class="mt-5 border-t border-platform-border pt-5">
+                    <p class="text-[10px] font-medium uppercase tracking-wider text-platform-muted">School</p>
+                    <p class="mt-2 text-xs font-semibold leading-5 text-platform-text">{{ application.department.school.name }}</p>
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </section>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+            <div class="flex items-center justify-between border-b border-platform-border px-7 py-6 sm:px-10">
+                <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">Rule Builder</p>
+                    <h2 class="mt-2 text-xl font-semibold text-platform-text">Add Eligibility Rule</h2>
+                    <p class="mt-1 text-xs text-platform-muted">Create a condition that determines who can access this application.</p>
+                </div>
+                <div class="hidden h-9 w-9 items-center justify-center rounded-xl bg-platform-primarySoft text-sm font-semibold text-platform-primary sm:flex">+</div>
+            </div>
+            <form method="post" class="p-7 sm:p-10">
+                {% csrf_token %}
+                <div class="rounded-2xl border border-platform-border bg-platform-bg p-5 sm:p-6">
+                    <div class="mb-6 flex items-center gap-2">
+                        <span class="rounded-full bg-platform-primarySoft px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-platform-primary">Condition</span>
+                        <span class="text-xs text-platform-muted">Applicant must match</span>
+                    </div>
+                    <div class="grid gap-5 md:grid-cols-2">
+                        <div>
+                            <label for="field" class="mb-2 block text-xs font-medium text-platform-text">Eligibility Field</label>
+                            <select name="field" id="field" required class="w-full rounded-xl border border-platform-border bg-white px-4 py-3.5 text-sm text-platform-text outline-none transition focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10">
+                                <option value="">Select a field</option>
+                                {% for value, label in eligibility_fields %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="operator" class="mb-2 block text-xs font-medium text-platform-text">Operator</label>
+                            <select name="operator" id="operator" required class="w-full rounded-xl border border-platform-border bg-white px-4 py-3.5 text-sm text-platform-text outline-none transition focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10">
+                                <option value="">Select an operator</option>
+                                {% for value, label in operators %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        <label class="mb-2 block text-xs font-medium text-platform-text">Required Value</label>
+                        <div class="rounded-xl border border-platform-border bg-white">
+                            <select name="role_value" id="role-value" hidden class="value-control w-full bg-transparent px-4 py-3.5 text-sm text-platform-text outline-none">
+                                <option value="">Select Role</option>
+                                {% for value, label in roles %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="department_value" id="department-value" hidden class="value-control w-full bg-transparent px-4 py-3.5 text-sm text-platform-text outline-none">
+                                <option value="">Select Department</option>
+                                {% for department in departments %}
+                                <option value="{{ department.id }}">{{ department.name }} ({{ department.code }})</option>
+                                {% endfor %}
+                            </select>
+                            <select name="program_value" id="program-value" hidden class="value-control w-full bg-transparent px-4 py-3.5 text-sm text-platform-text outline-none">
+                                <option value="">Select Program</option>
+                                {% for program in programs %}
+                                <option value="{{ program }}">{{ program }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="year_value" id="year-value" hidden class="value-control w-full bg-transparent px-4 py-3.5 text-sm text-platform-text outline-none">
+                                <option value="">Select Year</option>
+                                {% for year in years %}
+                                <option value="{{ year }}">Year {{ year }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="semester_value" id="semester-value" hidden class="value-control w-full bg-transparent px-4 py-3.5 text-sm text-platform-text outline-none">
+                                <option value="">Select Semester</option>
+                                {% for semester in semesters %}
+                                <option value="{{ semester }}">Semester {{ semester }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="batch_value" id="batch-value" hidden class="value-control w-full bg-transparent px-4 py-3.5 text-sm text-platform-text outline-none">
+                                <option value="">Select Batch</option>
+                                {% for batch in batches %}
+                                <option value="{{ batch }}">{{ batch }}</option>
+                                {% endfor %}
+                            </select>
+                            <div id="value-placeholder" class="px-4 py-3.5 text-xs text-platform-muted">Select an eligibility field first</div>
+                        </div>
+                        <p id="multiple-help" hidden class="mt-3 rounded-lg bg-platform-primarySoft px-3 py-2 text-[10px] text-platform-primary">Multiple values are supported for this operator. Hold Ctrl or Command to select more than one.</p>
+                    </div>
+                </div>
+                <div class="mt-6 rounded-2xl border border-platform-border p-5">
+                    <div class="flex items-start gap-3">
+                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-platform-primarySoft text-xs font-semibold text-platform-primary">i</div>
+                        <div>
+                            <p class="text-xs font-semibold text-platform-text">How eligibility works</p>
+                            <p class="mt-1 text-[11px] leading-5 text-platform-muted">Rules determine who can access this application. Add multiple rules when an application requires several eligibility conditions.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8 flex flex-col gap-4 border-t border-platform-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="hidden text-[10px] text-platform-muted sm:block">Field → operator → value</p>
+                    <button type="submit" class="rounded-xl bg-platform-primary px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-platform-primaryDark">Add Rule <span class="ml-1">→</span></button>
+                </div>
+            </form>
+        </section>
+        <aside class="h-fit overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+            <div class="flex items-center justify-between border-b border-platform-border px-6 py-5">
+                <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">Configuration</p>
+                    <h2 class="mt-2 text-base font-semibold text-platform-text">Current Rules</h2>
+                </div>
+                <span class="rounded-full bg-platform-bg px-3 py-1.5 text-[10px] font-medium text-platform-muted">{{ rules|length }} rule{{ rules|length|pluralize }}</span>
+            </div>
+            {% if rules %}
+            <div>
+                {% for rule in rules %}
+                <div class="border-b border-platform-border p-6 last:border-b-0">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-platform-primarySoft text-[10px] font-semibold text-platform-primary">{{ forloop.counter|stringformat:"02d" }}</div>
+                        <div>
+                            <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-platform-muted">Eligibility Condition</p>
+                            <p class="mt-1 text-xs font-medium text-platform-text">Rule {{ forloop.counter }}</p>
+                        </div>
+                    </div>
+                    <div class="mt-5 rounded-xl bg-platform-bg p-4">
+                        <p class="text-xs leading-6 text-platform-text">
+                            <span class="font-semibold">{{ rule.get_field_display }}</span>
+                            <span class="mx-1 font-medium text-platform-primary">{{ rule.get_operator_display }}</span>
+                            <span class="font-semibold">
+                                {% if rule.field == "ROLE" %}
+                                {% for value, label in roles %}
+                                {% if value in rule.value %}{{ label }}{% endif %}
+                                {% endfor %}
+                                {% elif rule.field == "DEPARTMENT" %}
+                                {% for department in departments %}
+                                {% if department.id|stringformat:"s" in rule.value %}{{ department.name }} ({{ department.code }}){% endif %}
+                                {% endfor %}
+                                {% else %}
+                                {{ rule.value }}
+                                {% endif %}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="mt-5 flex items-center justify-between">
+                        <a href="{% url 'workflows:edit_eligibility_rule' application.id rule.id %}" class="rounded-lg px-3 py-2 text-[10px] font-semibold text-platform-muted transition hover:bg-platform-bg hover:text-platform-primary">Edit Rule →</a>
+                        <form method="post" action="{% url 'workflows:delete_eligibility_rule' application.id rule.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="rounded-lg border border-platform-border px-3 py-2 text-[10px] font-semibold text-platform-muted transition hover:border-red-200 hover:bg-red-50 hover:text-red-600">Remove</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-6">
+                <div class="rounded-2xl border border-dashed border-platform-border bg-platform-bg p-7 text-center">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-lg font-semibold text-platform-muted shadow-sm">—</div>
+                    <p class="mt-5 text-xs font-semibold text-platform-text">No Rules Yet</p>
+                    <p class="mt-2 text-[11px] leading-5 text-platform-muted">Add eligibility conditions to control who can submit this application.</p>
+                </div>
+            </div>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+const fieldSelect=document.getElementById("field");
+const operatorSelect=document.getElementById("operator");
+const roleSelect=document.getElementById("role-value");
+const departmentSelect=document.getElementById("department-value");
+const programSelect=document.getElementById("program-value");
+const yearSelect=document.getElementById("year-value");
+const semesterSelect=document.getElementById("semester-value");
+const batchSelect=document.getElementById("batch-value");
+const multipleHelp=document.getElementById("multiple-help");
+const valuePlaceholder=document.getElementById("value-placeholder");
+const valueControls=[roleSelect,departmentSelect,programSelect,yearSelect,semesterSelect,batchSelect];
+function resetControls(){valueControls.forEach(function(control){control.hidden=true;control.required=false;control.multiple=false;});multipleHelp.hidden=true;valuePlaceholder.hidden=false;}
+function getSelectedControl(){const selectedField=fieldSelect.value;if(selectedField==="ROLE")return roleSelect;if(selectedField==="DEPARTMENT")return departmentSelect;if(selectedField==="PROGRAM")return programSelect;if(selectedField==="YEAR")return yearSelect;if(selectedField==="SEMESTER")return semesterSelect;if(selectedField==="BATCH")return batchSelect;return null;}
+function updateValueControl(){resetControls();const control=getSelectedControl();if(!control)return;valuePlaceholder.hidden=true;control.hidden=false;control.required=true;const isMultiple=operatorSelect.value==="IN"||operatorSelect.value==="NOT_IN";control.multiple=isMultiple;if(isMultiple)multipleHelp.hidden=false;}
+fieldSelect.addEventListener("change",updateValueControl);
+operatorSelect.addEventListener("change",updateValueControl);
+updateValueControl();
+</script>
+{% endblock %}

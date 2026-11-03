@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Edit Eligibility Rule | {{ application.name }}{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+        <div class="grid lg:grid-cols-[1fr_300px]">
+            <div class="p-7 sm:p-10 lg:p-12">
+                <a href="{% url 'workflows:manage_eligibility_rules' application.id %}" class="inline-flex items-center gap-2 text-xs font-medium text-platform-muted transition hover:text-platform-primary">← Back to Eligibility Rules</a>
+                <div class="mt-8">
+                    <div class="inline-flex items-center gap-2 rounded-full border border-platform-border bg-platform-bg px-3 py-1.5">
+                        <span class="h-1.5 w-1.5 rounded-full bg-platform-primary"></span>
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Eligibility Configuration</span>
+                    </div>
+                    <h1 class="mt-5 text-3xl font-semibold tracking-tight text-platform-text sm:text-4xl">Edit Eligibility Rule</h1>
+                    <p class="mt-3 max-w-2xl text-sm leading-6 text-platform-muted">Define the condition a user must satisfy before this application becomes available to them.</p>
+                </div>
+            </div>
+            <div class="border-t border-platform-border bg-platform-bg p-7 lg:border-l lg:border-t-0 lg:p-8">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Application</p>
+                <p class="mt-3 text-lg font-semibold tracking-tight text-platform-text">{{ application.name }}</p>
+                <div class="mt-6 rounded-xl border border-platform-border bg-white p-4">
+                    <p class="text-[10px] font-medium uppercase tracking-wider text-platform-muted">Rule status</p>
+                    <div class="mt-2 flex items-center gap-2">
+                        <span class="h-2 w-2 rounded-full bg-platform-primary"></span>
+                        <span class="text-xs font-semibold text-platform-text">Configuration mode</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <div class="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <form method="post" class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+            {% csrf_token %}
+            <div class="border-b border-platform-border px-7 py-6 sm:px-10">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">Rule Definition</p>
+                <h2 class="mt-2 text-xl font-semibold text-platform-text">Define the eligibility condition</h2>
+                <p class="mt-1 text-xs text-platform-muted">The applicant must satisfy this condition for the application to be available.</p>
+            </div>
+            <div class="p-7 sm:p-10">
+                <div class="rounded-2xl border border-platform-border bg-platform-bg p-5 sm:p-6">
+                    <div class="mb-6 flex items-center gap-2">
+                        <span class="rounded-full bg-platform-primarySoft px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-platform-primary">Condition</span>
+                        <span class="text-xs text-platform-muted">Applicant must match</span>
+                    </div>
+                    <div class="grid gap-4 lg:grid-cols-[1fr_auto_1fr] lg:items-end">
+                        <div>
+                            <label for="field" class="mb-2 block text-xs font-medium text-platform-text">Field</label>
+                            <select name="field" id="field" required class="w-full rounded-xl border border-platform-border bg-white px-4 py-3.5 text-sm text-platform-text outline-none transition focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10">
+                                {% for value, label in eligibility_fields %}
+                                <option value="{{ value }}" {% if rule.field == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="flex justify-center pb-3 text-sm font-semibold text-platform-muted lg:pb-0">is</div>
+                        <div>
+                            <label for="operator" class="mb-2 block text-xs font-medium text-platform-text">Operator</label>
+                            <select name="operator" id="operator" required class="w-full rounded-xl border border-platform-border bg-white px-4 py-3.5 text-sm text-platform-text outline-none transition focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10">
+                                {% for value, label in operators %}
+                                <option value="{{ value }}" {% if rule.operator == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        <p class="mb-2 text-xs font-medium text-platform-text">Required Value</p>
+                        <select name="role_value" id="role-value" hidden class="value-control w-full rounded-xl border border-platform-border bg-white px-4 py-3.5 text-sm text-platform-text outline-none focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10">
+                            <option value="">Select Role</option>
+                            {% for value, label in roles %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <select name="department_value" id="department-value" hidden class="value-control w-full rounded-xl border border-platform-border bg-white px-4 py-3.5 text-sm text-platform-text outline-none focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10">
+                            <option value="">Select Department</option>
+                            {% for department in departments %}
+                            <option value="{{ department.id }}">{{ department.name }} ({{ department.code }})</option>
+                            {% endfor %}
+                        </select>
+                        <select name="program_value" id="program-value" hidden class="value-control w-full rounded-xl border border-platform-border bg-white px-4 py-3.5 text-sm text-platform-text outline-none focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10">
+                            <option value="">Select Program</option>
+                            {% for program in programs %}
+                            <option value="{{ program }}">{{ program }}</option>
+                            {% endfor %}
+                        </select>
+                        <select name="year_value" id="year-value" hidden class="value-control w-full rounded-xl border border-platform-border bg-white px-4 py-3.5 text-sm text-platform-text outline-none focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10">
+                            <option value="">Select Year</option>
+                            {% for year in years %}
+                            <option value="{{ year }}">Year {{ year }}</option>
+                            {% endfor %}
+                        </select>
+                        <select name="semester_value" id="semester-value" hidden class="value-control w-full rounded-xl border border-platform-border bg-white px-4 py-3.5 text-sm text-platform-text outline-none focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10">
+                            <option value="">Select Semester</option>
+                            {% for semester in semesters %}
+                            <option value="{{ semester }}">Semester {{ semester }}</option>
+                            {% endfor %}
+                        </select>
+                        <select name="batch_value" id="batch-value" hidden class="value-control w-full rounded-xl border border-platform-border bg-white px-4 py-3.5 text-sm text-platform-text outline-none focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10">
+                            <option value="">Select Batch</option>
+                            {% for batch in batches %}
+                            <option value="{{ batch }}">{{ batch }}</option>
+                            {% endfor %}
+                        </select>
+                        <p id="multiple-help" hidden class="mt-3 rounded-lg bg-platform-primarySoft px-3 py-2 text-[10px] text-platform-primary">Multiple values are supported for this operator. Hold Ctrl or Command to select more than one.</p>
+                    </div>
+                </div>
+                <div class="mt-6 rounded-2xl border border-platform-border p-5">
+                    <div class="flex items-start gap-3">
+                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-platform-primarySoft text-xs text-platform-primary">i</div>
+                        <div>
+                            <p class="text-xs font-semibold text-platform-text">How eligibility works</p>
+                            <p class="mt-1 text-[11px] leading-5 text-platform-muted">Rules determine who can access this application. Multiple rules can be combined to create more specific eligibility requirements.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8 flex flex-col-reverse gap-3 border-t border-platform-border pt-6 sm:flex-row sm:justify-end">
+                    <a href="{% url 'workflows:manage_eligibility_rules' application.id %}" class="rounded-xl border border-platform-border px-5 py-3 text-sm font-medium text-platform-muted transition hover:bg-platform-bg hover:text-platform-text">Cancel</a>
+                    <button type="submit" class="rounded-xl bg-platform-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-platform-primaryDark">Save Rule <span class="ml-1">→</span></button>
+                </div>
+            </div>
+        </form>
+        <aside class="h-fit overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+            <div class="border-b border-platform-border px-6 py-5">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">Current Configuration</p>
+                <h2 class="mt-2 text-base font-semibold text-platform-text">Existing rule</h2>
+            </div>
+            <div class="p-6">
+                <div class="rounded-2xl bg-platform-bg p-5">
+                    <p class="text-[10px] font-medium uppercase tracking-wider text-platform-muted">Field</p>
+                    <p class="mt-2 text-sm font-semibold text-platform-text">{{ rule.get_field_display }}</p>
+                    <div class="my-5 h-px bg-platform-border"></div>
+                    <p class="text-[10px] font-medium uppercase tracking-wider text-platform-muted">Operator</p>
+                    <p class="mt-2 text-sm font-semibold text-platform-text">{{ rule.get_operator_display }}</p>
+                    <div class="my-5 h-px bg-platform-border"></div>
+                    <p class="text-[10px] font-medium uppercase tracking-wider text-platform-muted">Current value</p>
+                    <p class="mt-2 break-all text-sm font-semibold text-platform-primary">{{ rule.value }}</p>
+                </div>
+                <div class="mt-5 rounded-xl border border-platform-border p-4">
+                    <p class="text-[10px] font-medium uppercase tracking-wider text-platform-muted">Rule preview</p>
+                    <p class="mt-3 text-sm font-medium leading-6 text-platform-text">{{ rule.get_field_display }} {{ rule.get_operator_display }} <span class="text-platform-primary">{{ rule.value }}</span></p>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+const fieldSelect=document.getElementById("field");
+const operatorSelect=document.getElementById("operator");
+const roleSelect=document.getElementById("role-value");
+const departmentSelect=document.getElementById("department-value");
+const programSelect=document.getElementById("program-value");
+const yearSelect=document.getElementById("year-value");
+const semesterSelect=document.getElementById("semester-value");
+const batchSelect=document.getElementById("batch-value");
+const multipleHelp=document.getElementById("multiple-help");
+const currentValues="{{ rule.value|escapejs }}".split(",");
+const valueControls=[roleSelect,departmentSelect,programSelect,yearSelect,semesterSelect,batchSelect];
+function resetControls(){valueControls.forEach(function(control){control.hidden=true;control.required=false;control.multiple=false;Array.from(control.options).forEach(function(option){option.selected=false;});});multipleHelp.hidden=true;}
+function getSelectedControl(){const selectedField=fieldSelect.value;if(selectedField==="ROLE")return roleSelect;if(selectedField==="DEPARTMENT")return departmentSelect;if(selectedField==="PROGRAM")return programSelect;if(selectedField==="YEAR")return yearSelect;if(selectedField==="SEMESTER")return semesterSelect;if(selectedField==="BATCH")return batchSelect;return null;}
+function updateValueControl(){resetControls();const control=getSelectedControl();if(!control)return;control.hidden=false;control.required=true;const isMultiple=operatorSelect.value==="IN"||operatorSelect.value==="NOT_IN";control.multiple=isMultiple;Array.from(control.options).forEach(function(option){if(currentValues.includes(option.value)){option.selected=true;}});if(isMultiple)multipleHelp.hidden=false;}
+fieldSelect.addEventListener("change",updateValueControl);
+operatorSelect.addEventListener("change",updateValueControl);
+updateValueControl();
+</script>
+{% endblock %}

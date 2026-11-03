@@ -32,6 +32,15 @@ class Application(models.Model):
         default=Category.OTHER,
     )
 
+    department = models.ForeignKey(
+        "accounts.Department",
+        on_delete=models.PROTECT,
+        related_name="applications",
+        null=True,
+        blank=True,
+        help_text="Department this application belongs to.",
+    )
+
     instructions = models.TextField(
         blank=True,
         help_text="Instructions shown to applicants.",
@@ -195,6 +204,57 @@ class ApplicationEligibilityRule(models.Model):
             f"{self.get_operator_display()} "
             f"{self.value}"
         )
+
+class ApprovalPolicy(models.Model):
+    """
+    Defines which roles must review an application.
+
+    The actual Workflow, WorkflowStep, and WorkflowTransition
+    records are generated automatically from this policy.
+    """
+
+    application = models.OneToOneField(
+        Application,
+        on_delete=models.CASCADE,
+        related_name="approval_policy",
+    )
+
+    faculty_review = models.BooleanField(
+        default=False,
+        help_text="Require Faculty review.",
+    )
+
+    hod_review = models.BooleanField(
+        default=False,
+        help_text="Require HOD review.",
+    )
+
+    hos_review = models.BooleanField(
+        default=False,
+        help_text="Require HOS review.",
+    )
+
+    admin_review = models.BooleanField(
+        default=False,
+        help_text="Require Administrator review.",
+    )
+
+    allow_changes_requested = models.BooleanField(
+        default=True,
+        help_text="Allow reviewers to request changes.",
+    )
+
+    allow_rejection = models.BooleanField(
+        default=True,
+        help_text="Allow reviewers to reject the application.",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.application.name} Approval Policy"
 
 
 class Workflow(models.Model):

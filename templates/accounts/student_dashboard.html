@@ -1,148 +1,101 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Student Dashboard</title>
-</head>
-
-<body>
-
-    <header>
-        <h1>Student Dashboard</h1>
-
-        <p>
-            Welcome,
-            {{ user.get_full_name|default:user.username }}
-        </p>
-
-        <p>
-            Role: {{ user.get_role_display }}
-        </p>
-    </header>
-
-    <nav>
-
-        <a href="{% url 'workflows:application_list' %}">
-            Browse Applications
-        </a>
-
-        |
-
-        <form
-            method="post"
-            action="{% url 'accounts:logout' %}"
-            style="display: inline;"
-        >
-            {% csrf_token %}
-
-            <button type="submit">
-                Logout
-            </button>
-        </form>
-
-    </nav>
-
-    <main>
-
-        <section>
-            <h2>My Applications</h2>
-
-            {% if requests %}
-
-                <table border="1" cellpadding="8">
-
-                    <thead>
-                        <tr>
-                            <th>Request</th>
-                            <th>Application</th>
-                            <th>Status</th>
-                            <th>Current Step</th>
-                            <th>Last Updated</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {% for workflow_request in requests %}
-
-                            <tr>
-
-                                <td>
-                                    #{{ workflow_request.id }}
-                                </td>
-
-                                <td>
-                                    {{ workflow_request.workflow.application.name }}
-                                </td>
-
-                                <td>
-                                    {{ workflow_request.get_status_display }}
-                                </td>
-
-                                <td>
-                                    {% if workflow_request.current_step %}
-                                        {{ workflow_request.current_step.name }}
-                                    {% else %}
-                                        —
-                                    {% endif %}
-                                </td>
-
-                                <td>
-                                    {{ workflow_request.updated_at }}
-                                </td>
-
-                                <td>
-                                    <a
-                                        href="{% url 'workflows:request_detail' workflow_request.id %}"
-                                    >
-                                        View
-                                    </a>
-                                </td>
-
-                            </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            {% else %}
-
-                <p>
-                    You haven't submitted any applications yet.
-                </p>
-
-                <a href="{% url 'workflows:application_list' %}">
-                    Browse Applications
-                </a>
-
-            {% endif %}
-
-        </section>
-
-        <hr>
-
-        <section>
-
-            <h2>Start an Application</h2>
-
-            <p>
-                Browse available university applications.
-            </p>
-
-            <a href="{% url 'workflows:application_list' %}">
-                View Available Applications
+{% extends "base.html" %}
+{% block title %}Student Dashboard | Workflow Platform{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+        <div class="grid lg:grid-cols-[1fr_300px]">
+            <div class="p-7 sm:p-10 lg:p-12">
+                <div class="inline-flex items-center gap-2 rounded-full border border-platform-border bg-platform-bg px-3 py-1.5">
+                    <span class="h-1.5 w-1.5 rounded-full bg-platform-success"></span>
+                    <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Student Workspace</span>
+                </div>
+                <h1 class="mt-5 text-3xl font-semibold tracking-tight text-platform-text sm:text-4xl">Welcome back, {{ user.username }}.</h1>
+                <p class="mt-3 max-w-2xl text-sm leading-6 text-platform-muted">Track your applications, review submission status, and start new institutional requests from one place.</p>
+                <div class="mt-7 flex flex-wrap items-center gap-3">
+                    <a href="{% url 'workflows:application_list' %}" class="rounded-xl bg-platform-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-platform-primaryDark">Browse Applications <span class="ml-1">→</span></a>
+                    <span class="rounded-xl border border-platform-border bg-platform-bg px-4 py-3 text-xs font-medium text-platform-muted">{{ user.get_role_display }}</span>
+                </div>
+            </div>
+            <div class="border-t border-platform-border bg-platform-bg p-7 lg:border-l lg:border-t-0 lg:p-8">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Account Overview</p>
+                <div class="mt-6 space-y-5">
+                    <div>
+                        <p class="text-[10px] font-medium uppercase tracking-wider text-platform-muted">Role</p>
+                        <p class="mt-2 text-sm font-semibold text-platform-text">{{ user.get_role_display }}</p>
+                    </div>
+                    <div class="border-t border-platform-border pt-5">
+                        <p class="text-[10px] font-medium uppercase tracking-wider text-platform-muted">Account Status</p>
+                        <div class="mt-2 flex items-center gap-2">
+                            <span class="h-2 w-2 rounded-full bg-platform-success"></span>
+                            <p class="text-sm font-semibold text-platform-text">Active</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="grid gap-4 md:grid-cols-3">
+        <div class="rounded-2xl border border-platform-border bg-white p-6 shadow-soft">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Total Requests</p>
+            <p class="mt-5 text-3xl font-semibold tracking-tight text-platform-text">{{ requests|length }}</p>
+            <p class="mt-2 text-[11px] text-platform-muted">Applications submitted</p>
+        </div>
+        <div class="rounded-2xl border border-platform-border bg-white p-6 shadow-soft">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Workspace</p>
+            <p class="mt-5 text-lg font-semibold text-platform-primary">Student</p>
+            <p class="mt-2 text-[11px] text-platform-muted">Application access enabled</p>
+        </div>
+        <div class="rounded-2xl border border-platform-border bg-white p-6 shadow-soft">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">Status</p>
+            <div class="mt-5 flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-platform-success"></span>
+                <p class="text-lg font-semibold text-platform-text">Active</p>
+            </div>
+            <p class="mt-2 text-[11px] text-platform-muted">Account is ready for submissions</p>
+        </div>
+    </section>
+    <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+        <div class="flex flex-col gap-4 border-b border-platform-border px-7 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <div>
+                <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">My Requests</p>
+                <h2 class="mt-2 text-xl font-semibold text-platform-text">Recent Submissions</h2>
+                <p class="mt-1 text-xs text-platform-muted">Track the applications you have submitted.</p>
+            </div>
+            <a href="{% url 'workflows:application_list' %}" class="inline-flex items-center justify-center rounded-xl border border-platform-border bg-platform-bg px-4 py-2.5 text-xs font-semibold text-platform-muted transition hover:bg-platform-primarySoft hover:text-platform-primary">New Request <span class="ml-1">→</span></a>
+        </div>
+        {% if requests %}
+        <div class="divide-y divide-platform-border">
+            {% for request in requests %}
+            <a href="{% url 'workflows:request_detail' request.id %}" class="group block p-6 transition hover:bg-platform-bg sm:px-8">
+                <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <p class="text-sm font-semibold text-platform-text">{{ request.workflow.application.name }}</p>
+                            <span class="rounded-full bg-platform-bg px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-platform-muted">#{{ request.id }}</span>
+                        </div>
+                        <p class="mt-2 text-xs text-platform-muted">Submitted {{ request.created_at|date:"d M Y, H:i" }}</p>
+                    </div>
+                    <div class="flex items-center justify-between gap-5 lg:justify-end">
+                        <div>
+                            <p class="text-[9px] font-medium uppercase tracking-[0.16em] text-platform-muted">Status</p>
+                            <p class="mt-1 text-xs font-semibold text-platform-primary">{{ request.get_status_display }}</p>
+                        </div>
+                        <span class="flex h-9 w-9 items-center justify-center rounded-xl border border-platform-border bg-white text-sm text-platform-muted transition group-hover:border-platform-primary/30 group-hover:bg-platform-primarySoft group-hover:text-platform-primary">→</span>
+                    </div>
+                </div>
             </a>
-
-        </section>
-
-    </main>
-
-</body>
-
-</html>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-8 sm:p-12">
+            <div class="rounded-2xl border border-dashed border-platform-border bg-platform-bg px-6 py-10 text-center">
+                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-lg font-semibold text-platform-muted shadow-sm">—</div>
+                <p class="mt-5 text-sm font-semibold text-platform-text">No requests yet</p>
+                <p class="mt-2 text-xs leading-5 text-platform-muted">You haven't submitted any applications. Browse the available applications to get started.</p>
+                <a href="{% url 'workflows:application_list' %}" class="mt-6 inline-flex rounded-xl bg-platform-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-platform-primaryDark">Explore Applications <span class="ml-1">→</span></a>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

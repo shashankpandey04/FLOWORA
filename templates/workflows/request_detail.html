@@ -1,242 +1,666 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Request #{{ workflow_request.id }}</title>
-</head>
+{% extends "base.html" %}
+{% load workflow_extras %}
 
-<body>
+{% block title %}Request #{{ workflow_request.id }} | Workflow Platform{% endblock %}
 
-    <h1>Request #{{ workflow_request.id }}</h1>
+{% block content %}
+<div class="space-y-6">
+    <a href="{% url 'workflows:application_list' %}" class="inline-flex items-center rounded-xl border border-platform-border bg-white px-4 py-2.5 text-sm font-semibold text-platform-muted shadow-soft transition hover:bg-platform-bg hover:text-platform-text">
+        ← Back to Applications
+    </a>
 
-    <p>
-        <strong>Application:</strong>
-        {{ workflow_request.workflow.application.name }}
-    </p>
+    <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+        <div class="p-7 sm:p-10">
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="rounded-full bg-platform-primarySoft px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-platform-primary">
+                            Request #{{ workflow_request.id }}
+                        </span>
 
-    <p>
-        <strong>Workflow:</strong>
-        {{ workflow_request.workflow.name }}
-    </p>
+                        <span class="rounded-full border border-platform-border bg-platform-bg px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-platform-muted">
+                            {{ workflow_request.get_status_display }}
+                        </span>
+                    </div>
 
-    <p>
-        <strong>Submitted by:</strong>
-        {{ workflow_request.submitted_by.username }}
-    </p>
+                    <h1 class="mt-5 text-3xl font-semibold tracking-tight text-platform-text sm:text-4xl">
+                        {{ workflow_request.workflow.application.name }}
+                    </h1>
 
-    <p>
-        <strong>Status:</strong>
-        {{ workflow_request.get_status_display }}
-    </p>
+                    <p class="mt-3 text-sm text-platform-muted">
+                        {{ workflow_request.workflow.name }}
+                    </p>
+                </div>
 
-    {% if workflow_request.current_step %}
-        <p>
-            <strong>Current Stage:</strong>
-            {{ workflow_request.current_step.name }}
-        </p>
+                <div class="rounded-2xl border border-platform-border bg-platform-bg p-5 lg:min-w-[240px]">
+                    <p class="text-[9px] font-semibold uppercase tracking-[0.18em] text-platform-muted">
+                        Submitted By
+                    </p>
+                    <p class="mt-2 text-sm font-semibold text-platform-text">
+                        {{ workflow_request.submitted_by.username }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
 
-        <p>
-            <strong>Assigned Role:</strong>
-            {{ workflow_request.current_step.get_assigned_role_display }}
-        </p>
-    {% else %}
-        <p>
-            <strong>Current Stage:</strong>
-            No active review stage
-        </p>
-    {% endif %}
-
-
-    <hr>
-
-    <h2>Application Details</h2>
-
-    {% for field_name, value in workflow_request.form_data.items %}
-        <p>
-            <strong>{{ field_map|get_item:field_name }}</strong>:
-
-            {% if value %}
-                {{ value }}
-            {% else %}
-                Not provided
-            {% endif %}
-        </p>
-    {% empty %}
-        <p>No application data submitted.</p>
-    {% endfor %}
-
-
-    <hr>
-
-    <h2>Uploaded Documents</h2>
-
-    {% for uploaded_file in workflow_request.files.all %}
-        <p>
-            <strong>
-                {{ file_field_map|get_item:uploaded_file.field_name }}
-            </strong>:
-
-            <a href="{{ uploaded_file.file.url }}" target="_blank">
-                View Document
-            </a>
-        </p>
-    {% empty %}
-        <p>No documents uploaded.</p>
-    {% endfor %}
-
-
-    <hr>
-
-    {% if workflow_request.current_step and not workflow_request.is_finished %}
-
-        <h2>Available Actions</h2>
-
-        {% for transition in workflow_request.current_step.transitions.all %}
-
-            <form
-                method="post"
-                action="{% url 'workflows:execute_transition' workflow_request.id transition.id %}"
-            >
-                {% csrf_token %}
-
-                <p>
-                    <strong>{{ transition.name }}</strong>
-                </p>
-
-                <p>
-                    {% if transition.target_step %}
-                        Next stage:
-                        {{ transition.target_step.name }}
-                    {% else %}
-                        {% if transition.action == "REJECT" %}
-                            Result: Rejected
-                        {% elif transition.action == "REQUEST_CHANGES" %}
-                            Result: Changes Requested
-                        {% else %}
-                            Result: Approved
-                        {% endif %}
-                    {% endif %}
-                </p>
-
-                <label for="comment-{{ transition.id }}">
-                    Comment:
-                </label>
-
-                <br>
-
-                <textarea
-                    id="comment-{{ transition.id }}"
-                    name="comment"
-                    rows="4"
-                    cols="50"
-                    placeholder="Add a comment (optional)"
-                ></textarea>
-
-                <br><br>
-
-                <button type="submit">
-                    {{ transition.name }}
-                </button>
-            </form>
-
-            <hr>
-
-        {% empty %}
-            <p>
-                No actions are configured for this stage.
+    <section class="grid gap-4 md:grid-cols-3">
+        <div class="rounded-2xl border border-platform-border bg-white p-6 shadow-soft">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">
+                Status
             </p>
-        {% endfor %}
-
-    {% elif workflow_request.status == "APPROVED" %}
-
-        <h2>Application Approved</h2>
-
-        <p>
-            This application has completed the workflow successfully.
-        </p>
-
-    {% elif workflow_request.status == "REJECTED" %}
-
-        <h2>Application Rejected</h2>
-
-        <p>
-            This application has been rejected.
-        </p>
-
-    {% elif workflow_request.status == "CHANGES_REQUESTED" %}
-
-        <h2>Changes Requested</h2>
-
-        <p>
-            Changes have been requested for this application.
-        </p>
-
-    {% elif workflow_request.status == "CANCELLED" %}
-
-        <h2>Application Cancelled</h2>
-
-        <p>
-            This application has been cancelled.
-        </p>
-
-    {% endif %}
-
-
-    <hr>
-
-    <h2>Workflow History</h2>
-
-    {% for action in workflow_request.actions.all %}
-
-        <div>
-            <p>
-                <strong>
-                    {{ action.get_action_display }}
-                </strong>
+            <p class="mt-5 text-lg font-semibold text-platform-primary">
+                {{ workflow_request.get_status_display }}
             </p>
-
-            <p>
-                Performed by:
-                {{ action.performed_by.username }}
-            </p>
-
-            {% if action.from_step %}
-                <p>
-                    From:
-                    {{ action.from_step.name }}
-                </p>
-            {% endif %}
-
-            {% if action.to_step %}
-                <p>
-                    To:
-                    {{ action.to_step.name }}
-                </p>
-            {% endif %}
-
-            {% if action.comment %}
-                <p>
-                    Comment:
-                    {{ action.comment }}
-                </p>
-            {% endif %}
-
-            <p>
-                {{ action.created_at }}
+            <p class="mt-2 text-[11px] text-platform-muted">
+                Current request status
             </p>
         </div>
 
-        <hr>
+        <div class="rounded-2xl border border-platform-border bg-white p-6 shadow-soft">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">
+                Current Stage
+            </p>
 
-    {% empty %}
-        <p>No workflow history available.</p>
-    {% endfor %}
+            {% if workflow_request.current_step %}
+                <p class="mt-5 text-lg font-semibold text-platform-text">
+                    {{ workflow_request.current_step.name }}
+                </p>
+                <p class="mt-2 text-[11px] text-platform-muted">
+                    {{ workflow_request.current_step.get_assigned_role_display }}
+                </p>
+            {% else %}
+                <p class="mt-5 text-lg font-semibold text-platform-text">
+                    {% if workflow_request.status == "CHANGES_REQUESTED" %}
+                        Awaiting Resubmission
+                    {% else %}
+                        Completed
+                    {% endif %}
+                </p>
+                <p class="mt-2 text-[11px] text-platform-muted">
+                    {% if workflow_request.status == "CHANGES_REQUESTED" %}
+                        Waiting for applicant
+                    {% else %}
+                        No active review stage
+                    {% endif %}
+                </p>
+            {% endif %}
+        </div>
 
+        <div class="rounded-2xl border border-platform-border bg-white p-6 shadow-soft">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-muted">
+                Workflow
+            </p>
+            <p class="mt-5 truncate text-lg font-semibold text-platform-text">
+                {{ workflow_request.workflow.name }}
+            </p>
+            <p class="mt-2 text-[11px] text-platform-muted">
+                Active workflow
+            </p>
+        </div>
+    </section>
 
-    <p>
-        <a href="{% url 'workflows:application_list' %}">
-            Back to Applications
-        </a>
-    </p>
+    {% if workflow_request.status == "CHANGES_REQUESTED" and request.user == workflow_request.submitted_by %}
+        <section class="overflow-hidden rounded-3xl border border-platform-warning/20 bg-platform-warning/5">
+            <div class="border-b border-platform-warning/10 px-7 py-6 sm:px-8">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-warning">
+                            Action Required
+                        </p>
 
-</body>
-</html>
+                        <h2 class="mt-2 text-xl font-semibold text-platform-text">
+                            Changes Requested
+                        </h2>
+
+                        <p class="mt-2 max-w-2xl text-sm leading-6 text-platform-muted">
+                            Update the application based on the reviewer's feedback.
+                            You can modify your information, replace documents, and
+                            send a message explaining the changes.
+                        </p>
+                    </div>
+
+                    {% if workflow_request.return_step %}
+                        <div class="rounded-xl border border-platform-warning/20 bg-white px-4 py-3 sm:min-w-[210px]">
+                            <p class="text-[9px] font-semibold uppercase tracking-[0.16em] text-platform-muted">
+                                Returns To
+                            </p>
+                            <p class="mt-1 text-sm font-semibold text-platform-text">
+                                {{ workflow_request.return_step.name }}
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <form
+                method="post"
+                action="{% url 'workflows:resubmit_request' workflow_request.id %}"
+                enctype="multipart/form-data"
+                class="bg-white"
+            >
+                {% csrf_token %}
+
+                <div class="space-y-6 p-7 sm:p-8">
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">
+                            Application
+                        </p>
+                        <h3 class="mt-2 text-lg font-semibold text-platform-text">
+                            Update Your Submission
+                        </h3>
+                    </div>
+
+                    {% for field in workflow_request.workflow.application.fields.all %}
+                        <div class="border-t border-platform-border pt-6">
+                            <label
+                                for="resubmit-{{ field.name }}"
+                                class="block text-sm font-semibold text-platform-text"
+                            >
+                                {{ field.label }}
+
+                                {% if field.is_required %}
+                                    <span class="text-platform-danger">*</span>
+                                {% endif %}
+                            </label>
+
+                            {% if field.help_text %}
+                                <p class="mt-1.5 text-xs leading-5 text-platform-muted">
+                                    {{ field.help_text }}
+                                </p>
+                            {% endif %}
+
+                            <div class="mt-3">
+
+                                {% if field.field_type == "TEXT" %}
+
+                                    <input
+                                        type="text"
+                                        id="resubmit-{{ field.name }}"
+                                        name="{{ field.name }}"
+                                        value="{{ workflow_request.form_data|get_item:field.name }}"
+                                        placeholder="{{ field.placeholder }}"
+                                        {% if field.is_required %}required{% endif %}
+                                        class="w-full rounded-xl border border-platform-border bg-white px-4 py-3 text-sm text-platform-text outline-none transition placeholder:text-platform-muted/60 focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10"
+                                    >
+
+                                {% elif field.field_type == "TEXTAREA" %}
+
+                                    <textarea
+                                        id="resubmit-{{ field.name }}"
+                                        name="{{ field.name }}"
+                                        rows="5"
+                                        placeholder="{{ field.placeholder }}"
+                                        {% if field.is_required %}required{% endif %}
+                                        class="w-full resize-y rounded-xl border border-platform-border bg-white px-4 py-3 text-sm leading-6 text-platform-text outline-none transition placeholder:text-platform-muted/60 focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10"
+                                    >{{ workflow_request.form_data|get_item:field.name }}</textarea>
+
+                                {% elif field.field_type == "NUMBER" %}
+
+                                    <input
+                                        type="number"
+                                        id="resubmit-{{ field.name }}"
+                                        name="{{ field.name }}"
+                                        value="{{ workflow_request.form_data|get_item:field.name }}"
+                                        placeholder="{{ field.placeholder }}"
+                                        {% if field.is_required %}required{% endif %}
+                                        class="w-full rounded-xl border border-platform-border bg-white px-4 py-3 text-sm text-platform-text outline-none transition placeholder:text-platform-muted/60 focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10"
+                                    >
+
+                                {% elif field.field_type == "DATE" %}
+
+                                    <input
+                                        type="date"
+                                        id="resubmit-{{ field.name }}"
+                                        name="{{ field.name }}"
+                                        value="{{ workflow_request.form_data|get_item:field.name }}"
+                                        {% if field.is_required %}required{% endif %}
+                                        class="w-full rounded-xl border border-platform-border bg-white px-4 py-3 text-sm text-platform-text outline-none transition focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10"
+                                    >
+
+                                {% elif field.field_type == "URL" %}
+
+                                    <input
+                                        type="url"
+                                        id="resubmit-{{ field.name }}"
+                                        name="{{ field.name }}"
+                                        value="{{ workflow_request.form_data|get_item:field.name }}"
+                                        placeholder="{{ field.placeholder }}"
+                                        {% if field.is_required %}required{% endif %}
+                                        class="w-full rounded-xl border border-platform-border bg-white px-4 py-3 text-sm text-platform-text outline-none transition placeholder:text-platform-muted/60 focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10"
+                                    >
+
+                                {% elif field.field_type == "SELECT" %}
+
+                                    <select
+                                        id="resubmit-{{ field.name }}"
+                                        name="{{ field.name }}"
+                                        {% if field.is_required %}required{% endif %}
+                                        class="w-full rounded-xl border border-platform-border bg-white px-4 py-3 text-sm text-platform-text outline-none transition focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10"
+                                    >
+                                        <option value="">Select an option</option>
+
+                                        {% for option in field.options %}
+                                            <option
+                                                value="{{ option }}"
+                                                {% if workflow_request.form_data|get_item:field.name == option %}selected{% endif %}
+                                            >
+                                                {{ option }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+
+                                {% elif field.field_type == "FILE" %}
+
+                                    <div class="rounded-xl border border-dashed border-platform-border bg-platform-bg p-4">
+                                        {% for uploaded_file in workflow_request.files.all %}
+                                            {% if uploaded_file.field_name == field.name %}
+                                                <div class="mb-4 rounded-xl border border-platform-border bg-white px-4 py-3">
+                                                    <p class="text-[9px] font-semibold uppercase tracking-[0.16em] text-platform-muted">
+                                                        Current Document
+                                                    </p>
+
+                                                    <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                                        <p class="truncate text-sm font-medium text-platform-text">
+                                                            {{ uploaded_file.file.name }}
+                                                        </p>
+
+                                                        <a
+                                                            href="{{ uploaded_file.file.url }}"
+                                                            target="_blank"
+                                                            class="shrink-0 text-xs font-semibold text-platform-primary hover:text-platform-primaryDark"
+                                                        >
+                                                            View Document →
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            {% endif %}
+                                        {% endfor %}
+
+                                        <input
+                                            type="file"
+                                            id="resubmit-{{ field.name }}"
+                                            name="{{ field.name }}"
+                                            {% if field.is_required %}required{% endif %}
+                                            class="block w-full text-sm text-platform-muted file:mr-4 file:rounded-lg file:border-0 file:bg-platform-primarySoft file:px-4 file:py-2 file:text-xs file:font-semibold file:text-platform-primary hover:file:bg-platform-primarySoft"
+                                        >
+
+                                        <p class="mt-3 text-xs leading-5 text-platform-muted">
+                                            Upload a new file only if you want to replace the current document.
+                                        </p>
+                                    </div>
+
+                                {% elif field.field_type == "CHECKBOX" %}
+
+                                    <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-platform-border bg-platform-bg px-4 py-3">
+                                        <input
+                                            type="checkbox"
+                                            id="resubmit-{{ field.name }}"
+                                            name="{{ field.name }}"
+                                            {% if workflow_request.form_data|get_item:field.name %}checked{% endif %}
+                                            class="h-4 w-4 rounded border-platform-border text-platform-primary focus:ring-platform-primarySoft"
+                                        >
+
+                                        <span class="text-sm text-platform-text">
+                                            {{ field.label }}
+                                        </span>
+                                    </label>
+
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="rounded-xl border border-platform-border bg-platform-bg p-5">
+                            <p class="text-sm text-platform-muted">
+                                No fields are configured for this application.
+                            </p>
+                        </div>
+                    {% endfor %}
+
+                    <div class="border-t border-platform-border pt-6">
+                        <label
+                            for="resubmit-comment"
+                            class="block text-sm font-semibold text-platform-text"
+                        >
+                            Message to Reviewer
+                        </label>
+
+                        <p class="mt-1.5 text-xs leading-5 text-platform-muted">
+                            Explain what you changed or provide any additional information
+                            that may help the reviewer.
+                        </p>
+
+                        <textarea
+                            id="resubmit-comment"
+                            name="comment"
+                            rows="5"
+                            placeholder="Example: I corrected the requested information and uploaded the updated document."
+                            class="mt-3 w-full resize-y rounded-xl border border-platform-border bg-white px-4 py-3 text-sm leading-6 text-platform-text outline-none transition placeholder:text-platform-muted/60 focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <div class="flex flex-col-reverse gap-3 border-t border-platform-border bg-platform-bg px-7 py-5 sm:flex-row sm:items-center sm:justify-end sm:px-8">
+                    <a
+                        href="{% url 'workflows:application_list' %}"
+                        class="inline-flex items-center justify-center rounded-xl border border-platform-border bg-white px-5 py-3 text-sm font-semibold text-platform-muted transition hover:bg-platform-bg hover:text-platform-text"
+                    >
+                        Cancel
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="inline-flex items-center justify-center rounded-xl bg-platform-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-platform-primaryDark"
+                    >
+                        Resubmit for Review →
+                    </button>
+                </div>
+            </form>
+        </section>
+    {% endif %}
+
+    <div class="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div class="space-y-6">
+            <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+                <div class="border-b border-platform-border px-7 py-6 sm:px-8">
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">
+                        Submission
+                    </p>
+                    <h2 class="mt-2 text-xl font-semibold text-platform-text">
+                        Application Details
+                    </h2>
+                </div>
+
+                <div class="divide-y divide-platform-border">
+                    {% for field_name, value in workflow_request.form_data.items %}
+                        <div class="grid gap-2 px-7 py-5 sm:grid-cols-[220px_1fr] sm:px-8">
+                            <p class="text-xs font-semibold text-platform-muted">
+                                {{ field_map|get_item:field_name }}
+                            </p>
+
+                            <p class="text-sm leading-6 text-platform-text">
+                                {% if value %}
+                                    {{ value }}
+                                {% else %}
+                                    <span class="text-platform-muted">
+                                        Not provided
+                                    </span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    {% empty %}
+                        <div class="p-8 text-center">
+                            <p class="text-sm font-semibold text-platform-text">
+                                No application data
+                            </p>
+                            <p class="mt-2 text-xs text-platform-muted">
+                                No application data was submitted.
+                            </p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+                <div class="border-b border-platform-border px-7 py-6 sm:px-8">
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">
+                        Documents
+                    </p>
+                    <h2 class="mt-2 text-xl font-semibold text-platform-text">
+                        Uploaded Documents
+                    </h2>
+                </div>
+
+                {% for uploaded_file in workflow_request.files.all %}
+                    <div class="flex items-center justify-between gap-5 border-b border-platform-border px-7 py-5 last:border-b-0 sm:px-8">
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-platform-text">
+                                {{ file_field_map|get_item:uploaded_file.field_name }}
+                            </p>
+                            <p class="mt-1 truncate text-xs text-platform-muted">
+                                {{ uploaded_file.file.name }}
+                            </p>
+                        </div>
+
+                        <a
+                            href="{{ uploaded_file.file.url }}"
+                            target="_blank"
+                            class="shrink-0 rounded-xl border border-platform-border bg-platform-bg px-4 py-2.5 text-xs font-semibold text-platform-muted transition hover:bg-platform-primarySoft hover:text-platform-primary"
+                        >
+                            View Document →
+                        </a>
+                    </div>
+                {% empty %}
+                    <div class="p-8 text-center">
+                        <p class="text-sm font-semibold text-platform-text">
+                            No documents uploaded
+                        </p>
+                        <p class="mt-2 text-xs text-platform-muted">
+                            This application does not contain any uploaded documents.
+                        </p>
+                    </div>
+                {% endfor %}
+            </section>
+        </div>
+
+        <aside class="space-y-6">
+            {% if workflow_request.current_step and not workflow_request.is_finished %}
+                {% if request.user.role == workflow_request.current_step.assigned_role or request.user.role == "ADMIN" %}
+                    <section class="overflow-hidden rounded-2xl border border-platform-border bg-white shadow-soft">
+                        <div class="border-b border-platform-border px-6 py-5">
+                            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">
+                                Review
+                            </p>
+                            <h2 class="mt-2 text-lg font-semibold text-platform-text">
+                                Available Actions
+                            </h2>
+                            <p class="mt-1 text-xs text-platform-muted">
+                                Process this request from its current stage.
+                            </p>
+                        </div>
+
+                        <div class="divide-y divide-platform-border">
+                            {% for transition in workflow_request.current_step.transitions.all %}
+                                <form
+                                    method="post"
+                                    action="{% url 'workflows:execute_transition' workflow_request.id transition.id %}"
+                                    class="p-6"
+                                >
+                                    {% csrf_token %}
+
+                                    <p class="text-sm font-semibold text-platform-text">
+                                        {{ transition.name }}
+                                    </p>
+
+                                    {% if transition.target_step %}
+                                        <p class="mt-2 text-xs text-platform-muted">
+                                            Next stage:
+                                            <span class="font-semibold text-platform-text">
+                                                {{ transition.target_step.name }}
+                                            </span>
+                                        </p>
+                                    {% else %}
+                                        <p class="mt-2 text-xs text-platform-muted">
+                                            Result:
+
+                                            {% if transition.action == "REJECT" %}
+                                                <span class="font-semibold text-platform-danger">
+                                                    Rejected
+                                                </span>
+                                            {% elif transition.action == "REQUEST_CHANGES" %}
+                                                <span class="font-semibold text-platform-warning">
+                                                    Changes Requested
+                                                </span>
+                                            {% else %}
+                                                <span class="font-semibold text-platform-success">
+                                                    Approved
+                                                </span>
+                                            {% endif %}
+                                        </p>
+                                    {% endif %}
+
+                                    <label
+                                        for="comment-{{ transition.id }}"
+                                        class="mt-5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-platform-muted"
+                                    >
+                                        Comment
+                                    </label>
+
+                                    <textarea
+                                        id="comment-{{ transition.id }}"
+                                        name="comment"
+                                        rows="4"
+                                        placeholder="Add a comment (optional)"
+                                        class="mt-2 w-full rounded-xl border border-platform-border bg-platform-bg px-4 py-3 text-sm text-platform-text outline-none transition placeholder:text-platform-muted/60 focus:border-platform-primary focus:ring-4 focus:ring-platform-primary/10"
+                                    ></textarea>
+
+                                    <button
+                                        type="submit"
+                                        class="mt-4 w-full rounded-xl bg-platform-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-platform-primaryDark"
+                                    >
+                                        {{ transition.name }} →
+                                    </button>
+                                </form>
+                            {% empty %}
+                                <div class="p-6 text-center">
+                                    <p class="text-sm font-semibold text-platform-text">
+                                        No actions configured
+                                    </p>
+                                    <p class="mt-2 text-xs text-platform-muted">
+                                        No actions are configured for this stage.
+                                    </p>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endif %}
+            {% elif workflow_request.status == "APPROVED" %}
+                <section class="rounded-2xl border border-platform-success/20 bg-platform-success/5 p-6">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-platform-success/10 text-sm font-semibold text-platform-success">
+                        ✓
+                    </div>
+                    <h2 class="mt-4 text-lg font-semibold text-platform-text">
+                        Application Approved
+                    </h2>
+                    <p class="mt-2 text-xs leading-5 text-platform-muted">
+                        This application has completed the workflow successfully.
+                    </p>
+                </section>
+            {% elif workflow_request.status == "REJECTED" %}
+                <section class="rounded-2xl border border-platform-danger/20 bg-platform-danger/5 p-6">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-platform-danger/10 text-sm font-semibold text-platform-danger">
+                        ×
+                    </div>
+                    <h2 class="mt-4 text-lg font-semibold text-platform-text">
+                        Application Rejected
+                    </h2>
+                    <p class="mt-2 text-xs leading-5 text-platform-muted">
+                        This application has been rejected.
+                    </p>
+                </section>
+            {% elif workflow_request.status == "CHANGES_REQUESTED" and request.user != workflow_request.submitted_by %}
+                <section class="rounded-2xl border border-platform-warning/20 bg-platform-warning/5 p-6">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-platform-warning/10 text-sm font-semibold text-platform-warning">
+                        !
+                    </div>
+                    <h2 class="mt-4 text-lg font-semibold text-platform-text">
+                        Changes Requested
+                    </h2>
+                    <p class="mt-2 text-xs leading-5 text-platform-muted">
+                        Changes have been requested from the applicant.
+                    </p>
+                </section>
+            {% elif workflow_request.status == "CANCELLED" %}
+                <section class="rounded-2xl border border-platform-border bg-platform-bg p-6">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-sm font-semibold text-platform-muted">
+                        —
+                    </div>
+                    <h2 class="mt-4 text-lg font-semibold text-platform-text">
+                        Application Cancelled
+                    </h2>
+                    <p class="mt-2 text-xs leading-5 text-platform-muted">
+                        This application has been cancelled.
+                    </p>
+                </section>
+            {% endif %}
+        </aside>
+    </div>
+
+    <section class="overflow-hidden rounded-3xl border border-platform-border bg-white shadow-soft">
+        <div class="border-b border-platform-border px-7 py-6 sm:px-8">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-platform-primary">
+                Activity
+            </p>
+            <h2 class="mt-2 text-xl font-semibold text-platform-text">
+                Workflow History
+            </h2>
+            <p class="mt-1 text-xs text-platform-muted">
+                A record of actions and messages throughout this request.
+            </p>
+        </div>
+
+        {% for action in workflow_request.actions.all %}
+            <div class="border-b border-platform-border px-7 py-6 last:border-b-0 sm:px-8">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-platform-text">
+                            {{ action.get_action_display }}
+                        </p>
+
+                        <p class="mt-2 text-xs text-platform-muted">
+                            Performed by
+                            <span class="font-semibold text-platform-text">
+                                {{ action.performed_by.username }}
+                            </span>
+                        </p>
+                    </div>
+
+                    <p class="shrink-0 text-xs text-platform-muted">
+                        {{ action.created_at }}
+                    </p>
+                </div>
+
+                {% if action.from_step or action.to_step %}
+                    <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                        {% if action.from_step %}
+                            <span class="rounded-lg bg-platform-bg px-3 py-1.5 font-medium text-platform-muted">
+                                {{ action.from_step.name }}
+                            </span>
+                        {% endif %}
+
+                        {% if action.from_step and action.to_step %}
+                            <span class="text-platform-muted">→</span>
+                        {% endif %}
+
+                        {% if action.to_step %}
+                            <span class="rounded-lg bg-platform-primarySoft px-3 py-1.5 font-medium text-platform-primary">
+                                {{ action.to_step.name }}
+                            </span>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                {% if action.comment %}
+                    <div class="mt-4 rounded-xl border border-platform-border bg-platform-bg px-4 py-3">
+                        <p class="text-[9px] font-semibold uppercase tracking-[0.16em] text-platform-muted">
+                            Message
+                        </p>
+                        <p class="mt-1 text-sm leading-6 text-platform-text">
+                            {{ action.comment }}
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        {% empty %}
+            <div class="p-8 text-center">
+                <p class="text-sm font-semibold text-platform-text">
+                    No workflow history
+                </p>
+                <p class="mt-2 text-xs text-platform-muted">
+                    No workflow history is available for this request.
+                </p>
+            </div>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

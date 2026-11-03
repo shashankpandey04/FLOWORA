@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% load workflow_extras %}
+
+{% block title %}Resubmit Request #{{ workflow_request.id }}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-4xl">
+
+    <div class="mb-8">
+        <div class="mb-3 flex items-center gap-2 text-sm text-platform-muted">
+            <a href="{% url 'workflows:request_detail' workflow_request.id %}" class="transition hover:text-platform-text">
+                Request #{{ workflow_request.id }}
+            </a>
+            <span>/</span>
+            <span>Resubmit</span>
+        </div>
+
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight text-platform-text">
+                    Update and Resubmit
+                </h1>
+                <p class="mt-2 text-sm text-platform-muted">
+                    Make the requested changes and submit the application again for review.
+                </p>
+            </div>
+
+            <div class="rounded-xl border border-platform-border bg-white px-4 py-3 shadow-soft">
+                <p class="text-[11px] font-medium uppercase tracking-wider text-platform-muted">
+                    Status
+                </p>
+                <p class="mt-1 text-sm font-semibold text-platform-warning">
+                    {{ workflow_request.get_status_display }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-6 rounded-2xl border border-platform-border bg-white p-6 shadow-soft">
+        <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+                <p class="text-xs font-medium uppercase tracking-wider text-platform-muted">
+                    Application
+                </p>
+                <p class="mt-1 text-sm font-semibold text-platform-text">
+                    {{ workflow_request.workflow.application.name }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-xs font-medium uppercase tracking-wider text-platform-muted">
+                    Request
+                </p>
+                <p class="mt-1 text-sm font-semibold text-platform-text">
+                    #{{ workflow_request.id }}
+                </p>
+            </div>
+        </div>
+
+        {% if workflow_request.return_step %}
+            <div class="mt-5 border-t border-platform-border pt-5">
+                <p class="text-xs font-medium uppercase tracking-wider text-platform-muted">
+                    Review stage after resubmission
+                </p>
+                <p class="mt-1 text-sm font-semibold text-platform-text">
+                    {{ workflow_request.return_step.name }}
+                </p>
+            </div>
+        {% endif %}
+    </div>
+
+    <form
+        method="post"
+        enctype="multipart/form-data"
+        class="space-y-6"
+    >
+        {% csrf_token %}
+
+        <div class="rounded-2xl border border-platform-border bg-white shadow-soft">
+            <div class="border-b border-platform-border px-6 py-5">
+                <h2 class="text-base font-semibold text-platform-text">
+                    Update Application
+                </h2>
+                <p class="mt-1 text-sm text-platform-muted">
+                    Review your previous submission and make the required changes.
+                </p>
+            </div>
+
+            <div class="space-y-6 p-6">
+
+                {% for field in fields %}
+                    <div>
+                        <label
+                            for="{{ field.name }}"
+                            class="block text-sm font-semibold text-platform-text"
+                        >
+                            {{ field.label }}
+                            {% if field.is_required %}
+                                <span class="text-platform-danger">*</span>
+                            {% endif %}
+                        </label>
+
+                        {% if field.help_text %}
+                            <p class="mt-1.5 text-xs leading-5 text-platform-muted">
+                                {{ field.help_text }}
+                            </p>
+                        {% endif %}
+
+                        <div class="mt-2">
+
+                            {% if field.field_type == "TEXT" %}
+
+                                <input
+                                    type="text"
+                                    id="{{ field.name }}"
+                                    name="{{ field.name }}"
+                                    value="{{ workflow_request.form_data|get_item:field.name }}"
+                                    placeholder="{{ field.placeholder }}"
+                                    {% if field.is_required %}required{% endif %}
+                                    class="w-full rounded-xl border border-platform-border bg-white px-4 py-3 text-sm text-platform-text outline-none transition placeholder:text-platform-muted/70 focus:border-platform-primary focus:ring-4 focus:ring-platform-primarySoft"
+                                >
+
+                            {% elif field.field_type == "TEXTAREA" %}
+
+                                <textarea
+                                    id="{{ field.name }}"
+                                    name="{{ field.name }}"
+                                    rows="5"
+                                    placeholder="{{ field.placeholder }}"
+                                    {% if field.is_required %}required{% endif %}
+                                    class="w-full resize-y rounded-xl border border-platform-border bg-white px-4 py-3 text-sm leading-6 text-platform-text outline-none transition placeholder:text-platform-muted/70 focus:border-platform-primary focus:ring-4 focus:ring-platform-primarySoft"
+                                >{{ workflow_request.form_data|get_item:field.name }}</textarea>
+
+                            {% elif field.field_type == "NUMBER" %}
+
+                                <input
+                                    type="number"
+                                    id="{{ field.name }}"
+                                    name="{{ field.name }}"
+                                    value="{{ workflow_request.form_data|get_item:field.name }}"
+                                    placeholder="{{ field.placeholder }}"
+                                    {% if field.is_required %}required{% endif %}
+                                    class="w-full rounded-xl border border-platform-border bg-white px-4 py-3 text-sm text-platform-text outline-none transition placeholder:text-platform-muted/70 focus:border-platform-primary focus:ring-4 focus:ring-platform-primarySoft"
+                                >
+
+                            {% elif field.field_type == "DATE" %}
+
+                                <input
+                                    type="date"
+                                    id="{{ field.name }}"
+                                    name="{{ field.name }}"
+                                    value="{{ workflow_request.form_data|get_item:field.name }}"
+                                    {% if field.is_required %}required{% endif %}
+                                    class="w-full rounded-xl border border-platform-border bg-white px-4 py-3 text-sm text-platform-text outline-none transition focus:border-platform-primary focus:ring-4 focus:ring-platform-primarySoft"
+                                >
+
+                            {% elif field.field_type == "URL" %}
+
+                                <input
+                                    type="url"
+                                    id="{{ field.name }}"
+                                    name="{{ field.name }}"
+                                    value="{{ workflow_request.form_data|get_item:field.name }}"
+                                    placeholder="{{ field.placeholder }}"
+                                    {% if field.is_required %}required{% endif %}
+                                    class="w-full rounded-xl border border-platform-border bg-white px-4 py-3 text-sm text-platform-text outline-none transition placeholder:text-platform-muted/70 focus:border-platform-primary focus:ring-4 focus:ring-platform-primarySoft"
+                                >
+
+                            {% elif field.field_type == "SELECT" %}
+
+                                <select
+                                    id="{{ field.name }}"
+                                    name="{{ field.name }}"
+                                    {% if field.is_required %}required{% endif %}
+                                    class="w-full rounded-xl border border-platform-border bg-white px-4 py-3 text-sm text-platform-text outline-none transition focus:border-platform-primary focus:ring-4 focus:ring-platform-primarySoft"
+                                >
+                                    <option value="">Select an option</option>
+
+                                    {% for option in field.options %}
+                                        <option
+                                            value="{{ option }}"
+                                            {% if workflow_request.form_data|get_item:field.name == option %}selected{% endif %}
+                                        >
+                                            {{ option }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+
+                            {% elif field.field_type == "FILE" %}
+
+                                <div class="rounded-xl border border-dashed border-platform-border bg-platform-bg p-4">
+                                    <input
+                                        type="file"
+                                        id="{{ field.name }}"
+                                        name="{{ field.name }}"
+                                        {% if field.is_required %}required{% endif %}
+                                        class="block w-full text-sm text-platform-muted file:mr-4 file:rounded-lg file:border-0 file:bg-platform-primarySoft file:px-4 file:py-2 file:text-sm file:font-semibold file:text-platform-primary hover:file:bg-platform-primarySoft"
+                                    >
+
+                                    {% for file in workflow_request.files.all %}
+                                        {% if file.field_name == field.name %}
+                                            <div class="mt-3 rounded-lg border border-platform-border bg-white px-3 py-2">
+                                                <p class="text-xs font-medium text-platform-muted">
+                                                    Current document
+                                                </p>
+                                                <p class="mt-1 truncate text-sm font-medium text-platform-text">
+                                                    {{ file.file.name }}
+                                                </p>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+
+                                    <p class="mt-3 text-xs leading-5 text-platform-muted">
+                                        Upload a new file only if you want to replace the existing document.
+                                    </p>
+                                </div>
+
+                            {% elif field.field_type == "CHECKBOX" %}
+
+                                <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-platform-border bg-platform-bg px-4 py-3">
+                                    <input
+                                        type="checkbox"
+                                        id="{{ field.name }}"
+                                        name="{{ field.name }}"
+                                        {% if workflow_request.form_data|get_item:field.name %}checked{% endif %}
+                                        class="h-4 w-4 rounded border-platform-border text-platform-primary focus:ring-platform-primarySoft"
+                                    >
+
+                                    <span class="text-sm text-platform-text">
+                                        {{ field.label }}
+                                    </span>
+                                </label>
+
+                            {% endif %}
+
+                        </div>
+                    </div>
+
+                    {% if not forloop.last %}
+                        <div class="border-t border-platform-border"></div>
+                    {% endif %}
+
+                {% empty %}
+
+                    <div class="rounded-xl border border-platform-border bg-platform-bg p-5">
+                        <p class="text-sm text-platform-muted">
+                            No fields are configured for this application.
+                        </p>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-platform-border bg-white shadow-soft">
+            <div class="border-b border-platform-border px-6 py-5">
+                <h2 class="text-base font-semibold text-platform-text">
+                    Message to Reviewer
+                </h2>
+                <p class="mt-1 text-sm text-platform-muted">
+                    Explain what you changed or provide any additional information for the reviewer.
+                </p>
+            </div>
+
+            <div class="p-6">
+                <textarea
+                    name="comment"
+                    rows="5"
+                    placeholder="Example: I have corrected the requested information and uploaded the updated document."
+                    class="w-full resize-y rounded-xl border border-platform-border bg-white px-4 py-3 text-sm leading-6 text-platform-text outline-none transition placeholder:text-platform-muted/70 focus:border-platform-primary focus:ring-4 focus:ring-platform-primarySoft"
+                ></textarea>
+            </div>
+        </div>
+
+        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <a
+                href="{% url 'workflows:request_detail' workflow_request.id %}"
+                class="inline-flex items-center justify-center rounded-xl border border-platform-border bg-white px-5 py-3 text-sm font-semibold text-platform-muted transition hover:bg-platform-bg hover:text-platform-text"
+            >
+                Cancel
+            </a>
+
+            <button
+                type="submit"
+                class="inline-flex items-center justify-center rounded-xl bg-platform-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-platform-primaryDark"
+            >
+                Resubmit Application
+            </button>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

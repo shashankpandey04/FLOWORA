@@ -4,6 +4,7 @@ from .models import (
     Application,
     ApplicationEligibilityRule,
     ApplicationField,
+    ApprovalPolicy,
     Workflow,
     WorkflowAction,
     WorkflowRequest,
@@ -56,10 +57,36 @@ class ApplicationAdmin(admin.ModelAdmin):
     ]
 
 
-class WorkflowStepInline(admin.TabularInline):
-    model = WorkflowStep
-    extra = 1
-    ordering = ("order",)
+@admin.register(ApprovalPolicy)
+class ApprovalPolicyAdmin(admin.ModelAdmin):
+    list_display = (
+        "application",
+        "faculty_review",
+        "hod_review",
+        "hos_review",
+        "admin_review",
+        "allow_changes_requested",
+        "allow_rejection",
+        "updated_at",
+    )
+
+    list_filter = (
+        "faculty_review",
+        "hod_review",
+        "hos_review",
+        "admin_review",
+        "allow_changes_requested",
+        "allow_rejection",
+    )
+
+    search_fields = (
+        "application__name",
+    )
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
 
 
 @admin.register(Workflow)
@@ -87,10 +114,6 @@ class WorkflowAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     )
-
-    inlines = [
-        WorkflowStepInline,
-    ]
 
 
 @admin.register(WorkflowStep)

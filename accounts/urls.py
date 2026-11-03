@@ -2,9 +2,17 @@ from django.urls import path
 
 from . import views
 
+
 app_name = "accounts"
 
+
 urlpatterns = [
+    path(
+        "",
+        views.landing_page,
+        name="landing",
+    ),
+
     path(
         "login/",
         views.login_view,

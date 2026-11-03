@@ -1,0 +1,117 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Workflow & Application Management Platform{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        platform: {
+                            bg: "#F6F7F9",
+                            surface: "#FFFFFF",
+                            border: "#E5E7EB",
+                            text: "#172033",
+                            muted: "#667085",
+                            primary: "#3157D5",
+                            primaryDark: "#2445B5",
+                            primarySoft: "#EEF2FF",
+                            success: "#16835B",
+                            warning: "#B7791F",
+                            danger: "#C53B3B"
+                        }
+                    },
+                    fontFamily: {
+                        sans: ["Inter","ui-sans-serif","system-ui","-apple-system","BlinkMacSystemFont","Segoe UI","sans-serif"]
+                    },
+                    boxShadow: {
+                        soft: "0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.03)",
+                        card: "0 4px 16px rgba(16,24,40,.05)"
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        html { background:#F6F7F9; }
+        body { background:#F6F7F9; color:#172033; }
+        ::selection { background:#DCE4FF; color:#172033; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-platform-bg font-sans antialiased">
+<div class="min-h-screen flex flex-col">
+    <header class="sticky top-0 z-50 px-4 pt-4 lg:px-6">
+        <div class="mx-auto flex h-16 max-w-7xl items-center justify-between rounded-2xl border border-platform-border bg-white/95 px-3 shadow-soft backdrop-blur lg:px-4">
+            <a href="{% url 'accounts:landing' %}" class="flex items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-platform-bg">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-platform-primary text-sm font-bold text-white">W</div>
+                <div class="hidden sm:block leading-none">
+                    <p class="text-sm font-semibold tracking-tight text-platform-text">Workflow</p>
+                    <p class="mt-1 text-[9px] font-medium uppercase tracking-[0.16em] text-platform-muted">Application Platform</p>
+                </div>
+            </a>
+            <nav class="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-xl border border-platform-border bg-platform-bg p-1 md:flex">
+                <a href="{% url 'accounts:landing' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-platform-muted transition hover:bg-white hover:text-platform-text hover:shadow-sm">Home</a>
+                {% if user.is_authenticated %}
+                    {% if user.role == user.Role.STUDENT %}
+                        <a href="{% url 'workflows:application_list' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-platform-muted transition hover:bg-white hover:text-platform-text hover:shadow-sm">Applications</a>
+                    {% endif %}
+                    <a href="{% url 'accounts:dashboard' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-platform-muted transition hover:bg-white hover:text-platform-text hover:shadow-sm">Dashboard</a>
+                {% endif %}
+            </nav>
+            <div class="flex items-center gap-2">
+                {% if user.is_authenticated %}
+                    <div class="hidden items-center gap-2 rounded-xl border border-platform-border bg-platform-bg py-1.5 pl-1.5 pr-3 sm:flex">
+                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-platform-primarySoft text-xs font-semibold text-platform-primary">{{ user.get_full_name|default:user.username|first|upper }}</div>
+                        <div class="max-w-[140px] leading-none">
+                            <p class="truncate text-xs font-semibold text-platform-text">{{ user.get_full_name|default:user.username }}</p>
+                            <p class="mt-1 truncate text-[10px] text-platform-muted">{{ user.get_role_display }}</p>
+                        </div>
+                    </div>
+                    <form method="post" action="{% url 'accounts:logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="rounded-xl border border-platform-border bg-white px-4 py-2.5 text-sm font-medium text-platform-muted transition hover:bg-platform-bg hover:text-platform-text">Sign out</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="rounded-xl bg-platform-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-platform-primaryDark">Sign in</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+    {% if messages %}
+        <section class="mx-auto w-full max-w-7xl px-5 pt-5 lg:px-8">
+            {% for message in messages %}
+                <div class="mb-3 flex items-center gap-3 rounded-xl border border-platform-border bg-white px-4 py-3 shadow-soft">
+                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-platform-primarySoft text-xs font-bold text-platform-primary">!</div>
+                    <p class="text-sm text-platform-text">{{ message }}</p>
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+    <main class="flex-1">
+        <div class="mx-auto w-full max-w-7xl px-5 py-8 lg:px-8 lg:py-10">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    <footer class="border-t border-platform-border bg-white">
+        <div class="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+            <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-platform-primary text-[10px] font-bold text-white">W</div>
+                        <p class="text-sm font-semibold text-platform-text">Workflow Platform</p>
+                    </div>
+                    <p class="mt-2 text-xs text-platform-muted">Application management and institutional approval workflows.</p>
+                </div>
+                <p class="text-xs text-platform-muted">© {% now "Y" %} Workflow Platform</p>
+            </div>
+        </div>
+    </footer>
+</div>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

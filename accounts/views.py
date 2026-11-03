@@ -1,23 +1,42 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
 from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect, render
+
+
+def landing_page(request):
+    return render(
+        request,
+        "accounts/landing.html",
+    )
+
 
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("accounts:dashboard")
 
     if request.method == "POST":
-        username = request.POST.get("username", "").strip()
-        password = request.POST.get("password", "")
+        username = request.POST.get(
+            "username",
+            "",
+        ).strip()
+
+        password = request.POST.get(
+            "password",
+            "",
+        )
 
         if not username or not password:
             messages.error(
                 request,
                 "Username and password are required.",
             )
-            return render(request, "accounts/login.html")
+
+            return render(
+                request,
+                "accounts/login.html",
+            )
 
         user = authenticate(
             request,
@@ -30,20 +49,36 @@ def login_view(request):
                 request,
                 "Invalid username or password.",
             )
-            return render(request, "accounts/login.html")
+
+            return render(
+                request,
+                "accounts/login.html",
+            )
 
         if not user.is_active:
             messages.error(
                 request,
                 "Your account is inactive.",
             )
-            return render(request, "accounts/login.html")
 
-        login(request, user)
+            return render(
+                request,
+                "accounts/login.html",
+            )
 
-        return redirect("accounts:dashboard")
+        login(
+            request,
+            user,
+        )
 
-    return render(request, "accounts/login.html")
+        return redirect(
+            "accounts:dashboard",
+        )
+
+    return render(
+        request,
+        "accounts/login.html",
+    )
 
 
 @login_required
@@ -51,19 +86,29 @@ def dashboard(request):
     role = request.user.role
 
     if role == request.user.Role.STUDENT:
-        return redirect("accounts:student_dashboard")
+        return redirect(
+            "accounts:student_dashboard",
+        )
 
     if role == request.user.Role.FACULTY:
-        return redirect("accounts:faculty_dashboard")
+        return redirect(
+            "accounts:faculty_dashboard",
+        )
 
     if role == request.user.Role.HOD:
-        return redirect("accounts:hod_dashboard")
+        return redirect(
+            "accounts:hod_dashboard",
+        )
 
     if role == request.user.Role.HOS:
-        return redirect("accounts:hos_dashboard")
+        return redirect(
+            "accounts:hos_dashboard",
+        )
 
     if role == request.user.Role.ADMIN:
-        return redirect("accounts:admin_dashboard")
+        return redirect(
+            "accounts:admin_dashboard",
+        )
 
     logout(request)
 
@@ -72,15 +117,23 @@ def dashboard(request):
         "Your account does not have a valid system role.",
     )
 
-    return redirect("accounts:login")
+    return redirect(
+        "accounts:login",
+    )
+
 
 @login_required
 def logout_view(request):
     if request.method == "POST":
         logout(request)
-        return redirect("accounts:login")
 
-    return redirect("accounts:dashboard")
+        return redirect(
+            "accounts:landing",
+        )
+
+    return redirect(
+        "accounts:dashboard",
+    )
 
 
 @login_required
@@ -100,7 +153,9 @@ def student_dashboard(request):
             "workflow__application",
             "current_step",
         )
-        .order_by("-updated_at")
+        .order_by(
+            "-updated_at",
+        )
     )
 
     return render(
